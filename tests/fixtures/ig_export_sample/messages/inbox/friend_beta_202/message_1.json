@@ -1,0 +1,30 @@
+{
+  "participants": [
+    { "name": "Alex Nowak" },
+    { "name": "Maja Demo" }
+  ],
+  "messages": [
+    {
+      "sender_name": "Alex Nowak",
+      "timestamp_ms": 1735822800000,
+      "share": {
+        "link": "https://www.instagram.com/p/DMREEL001/?igsh=other999",
+        "original_content_owner": "@demo_creator_alpha"
+      }
+    },
+    {
+      "sender_name": "Maja Demo",
+      "timestamp_ms": 1735909200000,
+      "share": {
+        "link": "https://www.instagram.com/reel/OVERLAP01/",
+        "share_text": "Overlap reel also seen in feed",
+        "original_content_owner": "creator_overlap"
+      },
+      "reactions": [
+        { "reaction": "\u00f0\u009f\u0098\u0082", "actor": "Alex Nowak" },
+        { "reaction": "\u00e2\u009d\u00a4\u00ef\u00b8\u008f", "actor": "Maja Demo" }
+      ]
+    }
+  ],
+  "title": "Maja Demo"
+}

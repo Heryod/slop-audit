@@ -1,0 +1,67 @@
+{
+  "data": {
+    "xdt_api__v1__clips__home__connection": {
+      "edges": [
+        {
+          "node": {
+            "media": {
+              "pk": "3000000001",
+              "code": "FEEDHUM01",
+              "media_type": 2,
+              "video_duration": 16.4,
+              "user": { "username": "demo_human_vlogger" },
+              "caption": { "text": "Morning coffee walk in Gdansk" },
+              "gen_ai_detection_method": { "detection_method": "NONE" },
+              "video_versions": [
+                { "url": "https://cdn.example.invalid/feedhum01.mp4", "width": 720, "height": 1280 }
+              ]
+            }
+          }
+        },
+        {
+          "node": {
+            "media": {
+              "pk": "3000000002",
+              "code": "FEEDAI001",
+              "media_type": 2,
+              "video_duration": 11.2,
+              "user": { "username": "sora_demo_studio" },
+              "caption": { "text": "Wait until the end! #sora #aivideo" },
+              "gen_ai_detection_method": { "detection_method": "SELF_DISCLOSURE" },
+              "video_versions": [
+                { "url": "https://cdn.example.invalid/feedai001.mp4", "width": 720, "height": 1280 }
+              ]
+            }
+          }
+        },
+        {
+          "node": {
+            "media": {
+              "pk": "3000000003",
+              "code": "OVERLAP01",
+              "media_type": 2,
+              "video_duration": 22.0,
+              "user": { "username": "creator_overlap" },
+              "caption": { "text": "Overlap reel also seen in feed" },
+              "video_versions": [
+                { "url": "https://cdn.example.invalid/overlap01.mp4", "width": 720, "height": 1280 }
+              ]
+            }
+          }
+        },
+        {
+          "node": {
+            "media": {
+              "pk": "3000000002",
+              "code": "FEEDAI001",
+              "media_type": 2,
+              "video_duration": 11.2,
+              "user": { "username": "sora_demo_studio" },
+              "video_versions": []
+            }
+          }
+        }
+      ]
+    }
+  }
+}

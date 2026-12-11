@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ReelScope local data, media, and SQLite databases
+data/
+media/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+

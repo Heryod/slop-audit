@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReelScope Audit Report — {{ ctx.detector_version }}</title>
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --card: #ffffff;
+      --text: #1f2933;
+      --muted: #52606d;
+      --border: #e4e7eb;
+      --accent: #2a9d8f;
+      --warn: #e76f51;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 2rem 1rem;
+      line-height: 1.6;
+    }
+    main {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    header, section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem 2rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    h1 { margin-top: 0; font-size: 1.9rem; }
+    h2 { margin-top: 0; border-bottom: 2px solid var(--border); padding-bottom: 0.4rem; }
+    .meta { color: var(--muted); font-size: 0.92rem; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .kpi {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+    }
+    .kpi-label { font-size: 0.8rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.5rem; font-weight: 700; margin-top: 0.25rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      font-size: 0.94rem;
+    }
+    th, td {
+      padding: 0.55rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th { background: #f3f5f8; font-weight: 600; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    figure { margin: 1.25rem 0; text-align: center; }
+    figure img { max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; }
+    figcaption { color: var(--muted); font-size: 0.86rem; margin-top: 0.4rem; }
+    .callout {
+      border-left: 4px solid var(--warn);
+      background: #fff8f6;
+      padding: 0.9rem 1.1rem;
+      border-radius: 4px;
+    }
+    code { background: #f1f5f9; padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>ReelScope Audit Report</h1>
+    <p class="meta">
+      Generated (UTC): <code>{{ ctx.generated_at }}</code> &middot;
+      Detector Version: <code>{{ ctx.detector_version }}</code>
+    </p>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Unique Reels</div>
+        <div class="kpi-value">{{ ctx.pipeline_status.total_reels }}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">DM Share Events</div>
+        <div class="kpi-value">{{ ctx.dm_stats.total_events }}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Assessed Reels</div>
+        <div class="kpi-value">{{ ctx.ai_stats.total_assessed }}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Overall AI Share</div>
+        <div class="kpi-value">
+          {% if ctx.ai_stats.total_assessed > 0 %}
+            {{ "%.1f"|format(ctx.ai_stats.overall_ai_share * 100) }}%
+          {% else %}
+            N/A
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section>
+    <h2>1. Feed vs. DM Comparative Summary</h2>
+    {% if "feed_vs_dm_ai_share" in ctx.charts %}
+      <figure>
+        <img src="{{ ctx.relative_figures_prefix }}/feed_vs_dm_ai_share.svg" alt="Feed vs DM AI Content Share" />
+        <figcaption>{{ ctx.charts["feed_vs_dm_ai_share"].caption }}</figcaption>
+      </figure>
+    {% endif %}
+    <table>
+      <thead>
+        <tr>
+          <th>Class Label</th>
+          <th class="num">Feed Count</th>
+          <th class="num">Feed (%)</th>
+          <th class="num">DM Count</th>
+          <th class="num">DM (%)</th>
+          <th class="num">Delta (Feed &minus; DM)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for _, row in ctx.comparison.category_comparison.iterrows() %}
+        <tr>
+          <td><code>{{ row.final_label }}</code></td>
+          <td class="num">{{ row.feed_count }}</td>
+          <td class="num">{{ "%.2f"|format(row.feed_pct) }}%</td>
+          <td class="num">{{ row.dm_count }}</td>
+          <td class="num">{{ "%.2f"|format(row.dm_pct) }}%</td>
+          <td class="num">{{ "%+.2f"|format(row.delta_pct) }} pp</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if ctx.comparison.p_value is not none %}
+      <p class="meta">
+        Two-proportion z-test: z = {{ "%.2f"|format(ctx.comparison.z_statistic) }},
+        p = {{ "%.4f"|format(ctx.comparison.p_value) }}
+        ({{ "statistically significant at α = 0.05" if ctx.comparison.statistically_significant_05 else "not statistically significant at α = 0.05" }}).
+        Overlap Reels appearing in both Feed and DM: {{ ctx.comparison.overlap_reel_count }}.
+      </p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>2. AI Content Taxonomy &amp; Confidence</h2>
+    {% if ctx.ai_stats.total_assessed > 0 %}
+      <table>
+        <thead>
+          <tr>
+            <th>Class Label</th>
+            <th class="num">Count</th>
+            <th class="num">Share (%)</th>
+            <th class="num">Mean Confidence</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for _, row in ctx.ai_stats.label_distribution.iterrows() %}
+          <tr>
+            <td><code>{{ row.final_label }}</code></td>
+            <td class="num">{{ row.count }}</td>
+            <td class="num">{{ "%.2f"|format(row.pct) }}%</td>
+            <td class="num">{{ "%.2f"|format(row.mean_confidence) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if "ai_class_distribution" in ctx.charts %}
+        <figure>
+          <img src="{{ ctx.relative_figures_prefix }}/ai_class_distribution.svg" alt="AI Class Distribution" />
+          <figcaption>{{ ctx.charts["ai_class_distribution"].caption }}</figcaption>
+        </figure>
+      {% endif %}
+      {% if "ai_confidence_distribution" in ctx.charts %}
+        <figure>
+          <img src="{{ ctx.relative_figures_prefix }}/ai_confidence_distribution.svg" alt="AI Confidence Distribution" />
+          <figcaption>{{ ctx.charts["ai_confidence_distribution"].caption }}</figcaption>
+        </figure>
+      {% endif %}
+    {% else %}
+      <p>No AI assessments found yet.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>3. DM Sharing Behavior</h2>
+    {% if ctx.dm_stats.total_events > 0 %}
+      <p class="meta">
+        Range: <code>{{ ctx.dm_stats.date_min_utc }}</code> &rarr; <code>{{ ctx.dm_stats.date_max_utc }}</code> &middot;
+        Threads: {{ ctx.dm_stats.unique_threads }} &middot;
+        Sent: {{ ctx.dm_stats.sent_by_me_count }} / Received: {{ ctx.dm_stats.received_count }}
+      </p>
+      {% for cid in ["dm_activity_heatmap", "dm_monthly_volume", "dm_top_threads_reciprocity"] %}
+        {% if cid in ctx.charts %}
+          <figure>
+            <img src="{{ ctx.relative_figures_prefix }}/{{ cid }}.svg" alt="{{ ctx.charts[cid].title }}" />
+            <figcaption>{{ ctx.charts[cid].caption }}</figcaption>
+          </figure>
+        {% endif %}
+      {% endfor %}
+    {% else %}
+      <p>No DM export events ingested yet.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>4. Ground-Truth Calibration</h2>
+    {% if ctx.ai_stats.calibration is not none %}
+      {% set cal = ctx.ai_stats.calibration %}
+      <p>
+        Sample size: <strong>{{ cal.sample_size }}</strong> &middot;
+        Accuracy: <strong>{{ "%.1f"|format(cal.accuracy * 100) }}%</strong> &middot;
+        Macro-F1: <strong>{{ "%.3f"|format(cal.macro_f1) }}</strong> &middot;
+        Cohen's &kappa;: <strong>{{ "%.3f"|format(cal.cohens_kappa) }}</strong>
+        {% if cal.rogan_gladen_adjusted_prevalence is not none %}
+          &middot; Rogan&ndash;Gladen Adjusted AI Prevalence:
+          <strong>{{ "%.1f"|format(cal.rogan_gladen_adjusted_prevalence * 100) }}%</strong>
+        {% endif %}
+      </p>
+      {% if "calibration_confusion_matrix" in ctx.charts %}
+        <figure>
+          <img src="{{ ctx.relative_figures_prefix }}/calibration_confusion_matrix.svg" alt="Calibration Confusion Matrix" />
+          <figcaption>{{ ctx.charts["calibration_confusion_matrix"].caption }}</figcaption>
+        </figure>
+      {% endif %}
+    {% else %}
+      <div class="callout">
+        <strong>Calibration Caveat:</strong> No manual validation labels overlap with
+        <code>{{ ctx.detector_version }}</code> yet. Run
+        <code>uv run python scripts/label_sample.py --count 50</code> to measure empirical precision and recall.
+      </div>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>

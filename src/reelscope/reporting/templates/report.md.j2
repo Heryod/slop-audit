@@ -1,0 +1,162 @@
+# ReelScope Audit Report
+
+- **Generated (UTC):** `{{ ctx.generated_at }}`
+- **Detector Version:** `{{ ctx.detector_version }}`
+- **Total Unique Reels Indexed:** {{ ctx.pipeline_status.total_reels }}
+- **Total DM Share Events:** {{ ctx.dm_stats.total_events }}
+- **Total Assessed Reels:** {{ ctx.ai_stats.total_assessed }}
+
+---
+
+## 1. Executive Summary
+
+{% if ctx.ai_stats.total_assessed > 0 %}
+- **Overall Estimated AI Content Share:** **{{ "%.1f"|format(ctx.ai_stats.overall_ai_share * 100) }}%** across {{ ctx.ai_stats.total_assessed }} assessed Reels{% if ctx.ai_stats.overall_ai_share_excluding_uncertain is not none %} (**{{ "%.1f"|format(ctx.ai_stats.overall_ai_share_excluding_uncertain * 100) }}%** excluding `uncertain`){% endif %}.
+{% else %}
+- No Reels have been assessed by the AI detection pipeline yet.
+{% endif %}
+{% if ctx.comparison.feed_ai_rate is not none %}
+- **Feed Cohort AI Share:** **{{ "%.1f"|format(ctx.comparison.feed_ai_rate * 100) }}%** ({{ ctx.comparison.feed_ai_count }}/{{ ctx.comparison.feed_assessed_count }}{% if ctx.comparison.feed_ci_95 %}, 95% Wilson CI: [{{ "%.1f"|format(ctx.comparison.feed_ci_95[0] * 100) }}%, {{ "%.1f"|format(ctx.comparison.feed_ci_95[1] * 100) }}%]{% endif %}).
+{% endif %}
+{% if ctx.comparison.dm_ai_rate is not none %}
+- **DM Cohort AI Share:** **{{ "%.1f"|format(ctx.comparison.dm_ai_rate * 100) }}%** ({{ ctx.comparison.dm_ai_count }}/{{ ctx.comparison.dm_assessed_count }}{% if ctx.comparison.dm_ci_95 %}, 95% Wilson CI: [{{ "%.1f"|format(ctx.comparison.dm_ci_95[0] * 100) }}%, {{ "%.1f"|format(ctx.comparison.dm_ci_95[1] * 100) }}%]{% endif %}).
+{% endif %}
+{% if ctx.comparison.p_value is not none %}
+- **Feed vs. DM Difference:** {{ "%+.1f"|format(ctx.comparison.rate_delta_feed_minus_dm * 100) }} percentage points ($z = {{ "%.2f"|format(ctx.comparison.z_statistic) }}, p = {{ "%.4f"|format(ctx.comparison.p_value) }}$; {{ "statistically significant at α = 0.05" if ctx.comparison.statistically_significant_05 else "not statistically significant at α = 0.05" }}).
+{% endif %}
+- **Feed & DM Overlap:** {{ ctx.comparison.overlap_reel_count }} unique Reels appeared in both sources.
+
+---
+
+## 2. Dataset & Media Availability
+
+| Metric | Count |
+| :--- | ---: |
+| Total Reels Indexed | {{ ctx.pipeline_status.total_reels }} |
+| Downloaded Videos (`.mp4`) | {{ ctx.pipeline_status.videos_downloaded }} |
+| Extracted Keyframe Sets | {{ ctx.pipeline_status.frames_extracted }} |
+| Extracted Audio Tracks (`.wav`) | {{ ctx.pipeline_status.audio_extracted }} |
+| Ground-Truth Manual Labels | {{ ctx.pipeline_status.ground_truth_labels }} |
+
+### DM Availability Breakdown
+
+| Availability Status | Count |
+| :--- | ---: |
+{% for status_key, count in ctx.dm_stats.availability_counts.items() %}
+| `{{ status_key }}` | {{ count }} |
+{% endfor %}
+
+---
+
+## 3. DM Sharing Behavior Analysis
+
+{% if ctx.dm_stats.total_events > 0 %}
+- **Date Range (UTC):** `{{ ctx.dm_stats.date_min_utc }}` → `{{ ctx.dm_stats.date_max_utc }}`
+- **Threads Analyzed:** {{ ctx.dm_stats.unique_threads }}
+- **Sent vs. Received:** {{ ctx.dm_stats.sent_by_me_count }} sent / {{ ctx.dm_stats.received_count }} received
+- **Average Reactions per Share:** {{ "%.2f"|format(ctx.dm_stats.avg_reactions_per_event) }}
+
+{% if "dm_activity_heatmap" in ctx.charts %}
+![DM Activity Heatmap]({{ ctx.relative_figures_prefix }}/dm_activity_heatmap.png)
+{% endif %}
+
+{% if "dm_monthly_volume" in ctx.charts %}
+![Monthly DM Volume]({{ ctx.relative_figures_prefix }}/dm_monthly_volume.png)
+{% endif %}
+
+{% if "dm_top_threads_reciprocity" in ctx.charts %}
+![Top DM Threads]({{ ctx.relative_figures_prefix }}/dm_top_threads_reciprocity.png)
+{% endif %}
+
+### Top DM Threads
+
+| Thread | Total | Sent | Received | Reciprocity | Avg Reactions |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+{% for _, row in ctx.dm_stats.top_threads.iterrows() %}
+| {{ row.thread_name }} | {{ row.total_events }} | {{ row.sent_by_me }} | {{ row.received }} | {{ "%.2f"|format(row.reciprocity_ratio) }} | {{ "%.2f"|format(row.avg_reactions) }} |
+{% endfor %}
+
+{% if not ctx.dm_stats.top_creators.empty %}
+### Top Shared Creators in DMs
+
+| Creator | DM Shares | Unique Reels | Avg Reactions |
+| :--- | ---: | ---: | ---: |
+{% for _, row in ctx.dm_stats.top_creators.iterrows() %}
+| `@{{ row.author_handle }}` | {{ row.dm_shares }} | {{ row.unique_reels }} | {{ "%.2f"|format(row.avg_reactions) }} |
+{% endfor %}
+{% endif %}
+{% else %}
+No DM export events have been ingested yet.
+{% endif %}
+
+---
+
+## 4. AI Content Prevalence & 5-Class Taxonomy
+
+{% if ctx.ai_stats.total_assessed > 0 %}
+| Class Label | Count | Share (%) | Mean Confidence |
+| :--- | ---: | ---: | ---: |
+{% for _, row in ctx.ai_stats.label_distribution.iterrows() %}
+| `{{ row.final_label }}` | {{ row.count }} | {{ "%.2f"|format(row.pct) }}% | {{ "%.2f"|format(row.mean_confidence) }} |
+{% endfor %}
+
+**Signal Coverage:** Visual {{ "%.1f"|format(ctx.ai_stats.signal_coverage.visual_pct) }}% · Audio {{ "%.1f"|format(ctx.ai_stats.signal_coverage.audio_pct) }}% · Platform/C2PA Metadata Flag {{ "%.1f"|format(ctx.ai_stats.signal_coverage.metadata_flag_pct) }}%
+
+{% if "ai_class_distribution" in ctx.charts %}
+![AI Class Distribution]({{ ctx.relative_figures_prefix }}/ai_class_distribution.png)
+{% endif %}
+
+{% if "ai_confidence_distribution" in ctx.charts %}
+![Detector Confidence Distribution]({{ ctx.relative_figures_prefix }}/ai_confidence_distribution.png)
+{% endif %}
+{% else %}
+No AI assessments available for detector version `{{ ctx.detector_version }}`.
+{% endif %}
+
+---
+
+## 5. Feed vs. DM Comparative Audit
+
+{% if "feed_vs_dm_ai_share" in ctx.charts %}
+![Feed vs DM AI Content Share]({{ ctx.relative_figures_prefix }}/feed_vs_dm_ai_share.png)
+{% endif %}
+
+| Class Label | Feed Count | Feed (%) | DM Count | DM (%) | Delta (Feed − DM) |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+{% for _, row in ctx.comparison.category_comparison.iterrows() %}
+| `{{ row.final_label }}` | {{ row.feed_count }} | {{ "%.2f"|format(row.feed_pct) }}% | {{ row.dm_count }} | {{ "%.2f"|format(row.dm_pct) }}% | {{ "%+.2f"|format(row.delta_pct) }} pp |
+{% endfor %}
+
+---
+
+## 6. Detector Calibration & Ground-Truth Validation
+
+{% if ctx.ai_stats.calibration is not none %}
+{% set cal = ctx.ai_stats.calibration %}
+- **Validation Sample Size:** {{ cal.sample_size }} manually labeled Reels
+- **5-Class Accuracy:** {{ "%.1f"|format(cal.accuracy * 100) }}% · **Macro-F1:** {{ "%.3f"|format(cal.macro_f1) }} · **Cohen's κ:** {{ "%.3f"|format(cal.cohens_kappa) }}
+- **Binary AI vs. Human:** Precision {{ "%.1f"|format(cal.binary_precision * 100) }}% · Recall {{ "%.1f"|format(cal.binary_recall * 100) }}% · Specificity {{ "%.1f"|format(cal.specificity * 100) }}% · F1 {{ "%.3f"|format(cal.binary_f1) }}
+{% if cal.rogan_gladen_adjusted_prevalence is not none %}
+- **Rogan-Gladen Calibration-Adjusted AI Prevalence:** **{{ "%.1f"|format(cal.rogan_gladen_adjusted_prevalence * 100) }}%**
+{% endif %}
+
+{% if "calibration_confusion_matrix" in ctx.charts %}
+![Calibration Confusion Matrix]({{ ctx.relative_figures_prefix }}/calibration_confusion_matrix.png)
+{% endif %}
+
+| Label | Support | Precision | Recall | F1 |
+| :--- | ---: | ---: | ---: | ---: |
+{% for _, row in cal.per_class_metrics.iterrows() %}
+| `{{ row.label }}` | {{ row.support }} | {{ "%.3f"|format(row.precision) }} | {{ "%.3f"|format(row.recall) }} | {{ "%.3f"|format(row.f1) }} |
+{% endfor %}
+{% else %}
+> **Calibration Caveat:** No manual ground-truth labels overlap with detector version `{{ ctx.detector_version }}` yet. Run `uv run python scripts/label_sample.py --count 50` to measure precision, recall, and compute calibration-adjusted prevalence estimates.
+{% endif %}
+
+---
+
+## 7. Methodology & Limitations
+
+- Automated AI detection is probabilistic and combines platform metadata flags, C2PA/container markers, multimodal VLM keyframe inspection, and audio/transcript heuristics.
+- Deleted and private Reels from historical DM threads are retained in availability accounting (`deleted` / `private`) rather than silently dropped, preventing survivorship bias in DM volume statistics.
+- Treat individual Reel labels as statistical inputs calibrated against your manual validation sample rather than definitive provenance proof.

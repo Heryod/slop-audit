@@ -62,7 +62,7 @@ Instead of a reductive binary guess, ReelScope classifies each Reel into five ca
 ### 1. Clone and install dependencies
 
 ```bash
-git clone [https://github.com/](https://github.com/)<your-username>/reelscope.git
+git clone https://github.com/<your-username>/reelscope.git
 cd reelscope
 uv sync
 uv run playwright install chromium

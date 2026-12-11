@@ -1,0 +1,37 @@
+{
+  "participants": [
+    { "name": "Alex Nowak" },
+    { "name": "\u00c5\u0081ukasz Testowy" }
+  ],
+  "messages": [
+    {
+      "sender_name": "\u00c5\u0081ukasz Testowy",
+      "timestamp_ms": 1735732800000,
+      "share": {
+        "link": "https://www.instagram.com/reel/DMREEL001/?igsh=demo123",
+        "share_text": "Sprawd\u00c5\u00ba ten filmik \u00c5\u00bc\u00c3\u00b3\u00c5\u0082\u00c4\u0087 \u00f0\u009f\u0094\u00a5",
+        "original_content_owner": "demo_creator_alpha"
+      },
+      "reactions": [
+        {
+          "reaction": "\u00f0\u009f\u0094\u00a5",
+          "actor": "Alex Nowak"
+        }
+      ],
+      "unexpected_meta_field": { "version": 99 }
+    },
+    {
+      "sender_name": "Alex Nowak",
+      "timestamp_ms": 1735736400000,
+      "content": "Zobacz jeszcze https://instagram.com/reels/DMREEL002/?utm_source=ig_web_copy_link i to https://example.com/not-ig",
+      "reactions": []
+    },
+    {
+      "sender_name": "\u00c5\u0081ukasz Testowy",
+      "timestamp_ms": 1735740000000,
+      "content": "Zwyk\u00c5\u0082a wiadomo\u00c5\u009b\u00c4\u0087 bez linku"
+    }
+  ],
+  "title": "\u00c5\u0081ukasz Testowy",
+  "is_still_participant": true
+}

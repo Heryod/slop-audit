@@ -1,0 +1,68 @@
+[paths]
+data_dir = "data"
+db_path = "data/reelscope.db"
+ig_export_dir = "data/raw/ig_export"
+feed_sessions_dir = "data/raw/feed_sessions"
+videos_dir = "data/media/videos"
+frames_dir = "data/media/frames"
+audio_dir = "data/media/audio"
+ground_truth_csv = "data/ground_truth/manual_labels.csv"
+reports_dir = "reports"
+figures_dir = "reports/figures"
+rubric_path = "configs/ai_rubric.yaml"
+
+[dm_downloader]
+delay_min_sec = 2.0
+delay_max_sec = 6.0
+max_retries = 2
+socket_timeout_sec = 20
+max_video_height = 720
+
+[feed_capture]
+reels_url = "https://www.instagram.com/reels/"
+default_limit = 100
+scroll_delay_min_sec = 3.0
+scroll_delay_max_sec = 12.0
+max_consecutive_duplicates = 15
+download_videos = true
+headless = false
+page_timeout_ms = 30000
+
+[media_prep]
+frame_count = 6
+frame_max_width = 768
+frame_jpeg_quality = 85
+edge_trim_ratio = 0.05
+audio_sample_rate = 16000
+audio_channels = 1
+
+[detection]
+vlm_model = "gemini-2.5-flash"
+vlm_temperature = 0.1
+vlm_max_retries = 3
+vlm_retry_base_sec = 2.0
+vlm_timeout_sec = 45.0
+whisper_enabled = true
+whisper_model = "base"
+whisper_device = "cpu"
+whisper_compute_type = "int8"
+default_batch_size = 50
+
+[ensemble]
+weight_visual = 0.55
+weight_audio = 0.25
+weight_metadata = 0.20
+ai_threshold = 0.60
+human_threshold = 0.35
+min_confidence = 0.45
+conflict_delta = 0.55
+metadata_floor_score = 0.80
+hybrid_visual_max = 0.38
+hybrid_audio_min = 0.70
+
+[reporting]
+chart_dpi = 300
+chart_style = "whitegrid"
+top_n_threads = 15
+top_n_creators = 15
+default_format = "both"
